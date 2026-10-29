@@ -9,8 +9,11 @@ const isObjectId = (val) => mongoose.Types.ObjectId.isValid(val);
 
 // Helper to construct baseUrl dynamically
 const getBaseUrl = (req) => {
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
     const host = req.headers['x-forwarded-host'] || req.headers.host || 'appointory.in';
+    if (host.includes('api.appointory.in') || host.includes('appointory.in')) {
+        return 'https://appointory.in';
+    }
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
     return `${protocol}://${host}`;
 };
 
@@ -470,7 +473,13 @@ exports.generateSitemapXml = async (req, res) => {
             'for/labs',
             'pricing',
             'blog',
+            'blog/how-to-reduce-patient-waiting-time-in-clinics',
+            'blog/how-to-reduce-clinic-waiting-room-times',
+            'compare',
             'compare/appointory-vs-practo',
+            'compare/practo-alternative',
+            'practo-alternative',
+            'book',
             'clinic-software/ahmedabad',
             'clinic-software/surat',
             'clinic-software/vadodara',
