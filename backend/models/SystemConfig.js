@@ -24,7 +24,14 @@ const systemConfigSchema = mongoose.Schema({
     smtpUser: { type: String, default: '' },
     smtpPass: { type: String, default: '' },
     smtpSecure: { type: Boolean, default: false },
-    superadminEmail: { type: String, default: 'appointory@gmail.com' }
+    superadminEmail: { type: String, default: 'appointory@gmail.com' },
+    tutorialVideos: {
+        doctor: { type: String, default: 'https://youtu.be/PId0XCUW-nI?si=d-b5SdvY5vcPpvif' },
+        clinic: { type: String, default: '' },
+        receptionist: { type: String, default: '' },
+        lab: { type: String, default: '' },
+        patient: { type: String, default: '' }
+    }
 }, { timestamps: true });
 
 module.exports = mongoose.model('SystemConfig', systemConfigSchema);

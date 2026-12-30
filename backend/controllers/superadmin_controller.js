@@ -298,7 +298,8 @@ exports.updateSystemConfig = async (req, res) => {
             smtpUser,
             smtpPass,
             smtpSecure,
-            superadminEmail
+            superadminEmail,
+            tutorialVideos
         } = req.body;
         const config = await getOrCreateConfig();
 
@@ -329,6 +330,15 @@ exports.updateSystemConfig = async (req, res) => {
         }
         if (smtpSecure !== undefined) config.smtpSecure = smtpSecure;
         if (superadminEmail !== undefined) config.superadminEmail = superadminEmail;
+        if (tutorialVideos && typeof tutorialVideos === 'object') {
+            config.tutorialVideos = {
+                doctor: typeof tutorialVideos.doctor === 'string' ? tutorialVideos.doctor.trim() : (config.tutorialVideos?.doctor || ''),
+                clinic: typeof tutorialVideos.clinic === 'string' ? tutorialVideos.clinic.trim() : (config.tutorialVideos?.clinic || ''),
+                receptionist: typeof tutorialVideos.receptionist === 'string' ? tutorialVideos.receptionist.trim() : (config.tutorialVideos?.receptionist || ''),
+                lab: typeof tutorialVideos.lab === 'string' ? tutorialVideos.lab.trim() : (config.tutorialVideos?.lab || ''),
+                patient: typeof tutorialVideos.patient === 'string' ? tutorialVideos.patient.trim() : (config.tutorialVideos?.patient || '')
+            };
+        }
 
         await config.save();
         res.status(200).json({ success: true, data: config });
@@ -341,12 +351,20 @@ exports.updateSystemConfig = async (req, res) => {
 exports.getPublicConfig = async (req, res) => {
     try {
         const config = await getOrCreateConfig();
+        const videos = config.tutorialVideos || {};
         res.status(200).json({
             success: true,
             isMaintenanceMode: config.isMaintenanceMode,
             maintenanceMessage: config.maintenanceMessage,
             isSubscriptionEnforced: config.isSubscriptionEnforced,
-            superadminEmail: config.superadminEmail || 'appointory@gmail.com'
+            superadminEmail: config.superadminEmail || 'appointory@gmail.com',
+            tutorialVideos: {
+                doctor: videos.doctor ?? 'https://youtu.be/PId0XCUW-nI?si=d-b5SdvY5vcPpvif',
+                clinic: videos.clinic ?? '',
+                receptionist: videos.receptionist ?? '',
+                lab: videos.lab ?? '',
+                patient: videos.patient ?? ''
+            }
         });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
