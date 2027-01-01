@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const Clinic = require('../models/Clinic');
 const StaffSession = require('../models/StaffSession');
@@ -26,6 +27,7 @@ exports.registerClinic = async (req, res) => {
             return res.status(400).json({ success: false, message: "Email is already registered." });
         }
 
+        const cleanEmail = email.trim().toLowerCase();
         const cleanPhone = contactPhone.replace(/\D/g, '').slice(-10);
 
         if (!emailOtp || !smsOtp) {
@@ -35,7 +37,7 @@ exports.registerClinic = async (req, res) => {
             const hashedCombined = hashOtp(`${generatedEmailOtp}:${generatedSmsOtp}`);
 
             await Otp.findOneAndUpdate(
-                { identifier: email.toLowerCase(), type: 'clinic_registration' },
+                { identifier: cleanEmail, type: 'clinic_registration' },
                 {
                     otp: hashedCombined,
                     rawPayload: `${generatedEmailOtp}:${generatedSmsOtp}`, // Temporary transition if needed
@@ -73,7 +75,7 @@ exports.registerClinic = async (req, res) => {
             });
         }
 
-        const storedOtpDoc = await Otp.findOne({ identifier: email.toLowerCase(), type: 'clinic_registration' });
+        const storedOtpDoc = await Otp.findOne({ identifier: cleanEmail, type: 'clinic_registration' });
         if (!storedOtpDoc || storedOtpDoc.expiresAt < new Date()) {
             return res.status(400).json({ success: false, message: "Verification codes expired or invalid. Please request new codes." });
         }
