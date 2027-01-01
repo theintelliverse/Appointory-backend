@@ -20,7 +20,8 @@ exports.holdSlot = async (req, res) => {
 
         const datePart = String(slotDate).split('T')[0];
         const timeClean = String(slotTime).trim();
-        const fullDate = new Date(`${datePart}T${timeClean.length === 5 ? timeClean + ':00' : timeClean}`);
+        const normalizedTime = timeClean.length === 5 ? `${timeClean}:00` : timeClean;
+        const fullDate = new Date(`${datePart}T${normalizedTime}+05:30`);
 
         if (isNaN(fullDate.getTime())) {
             return res.status(400).json({
