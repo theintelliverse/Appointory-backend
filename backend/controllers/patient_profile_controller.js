@@ -116,6 +116,9 @@ exports.getPatientProfile = async (req, res) => {
             }).sort({ isPrimaryAccount: -1, createdAt: 1 });
         }
 
+        // Determine whether this target patient is the primary account
+        const isPrimaryTarget = Boolean(targetPatient.isPrimaryAccount || !targetPatient.accountId);
+
         // 🧩 Filter visits specifically for the active patient (by patientId or patientName)
         const targetPatientNameLower = (targetPatient.name || '').trim().toLowerCase();
         const matchedVisits = (regexMatchedVisits || []).filter(visit => {
@@ -125,7 +128,8 @@ exports.getPatientProfile = async (req, res) => {
             if (visit.patientName && targetPatientNameLower) {
                 return visit.patientName.trim().toLowerCase() === targetPatientNameLower;
             }
-            return true;
+            // Only fall back unattributed legacy records to the primary account
+            return isPrimaryTarget;
         });
 
         const medicalRecordHistory = matchedVisits.map(visit => {
@@ -215,7 +219,7 @@ exports.getPatientProfile = async (req, res) => {
             if (inv.patientName && targetPatientNameLower) {
                 return inv.patientName.trim().toLowerCase() === targetPatientNameLower;
             }
-            return true;
+            return isPrimaryTarget;
         });
 
         // Resolve genuine name if targetPatient has generic 'Patient' or 'Valued Patient'

@@ -13,7 +13,7 @@ const sendSMS = require('../utils/send_sms');
  */
 exports.registerClinic = async (req, res) => {
     try {
-        const { clinicName, clinicCode, address, contactPhone, adminName, email, password, emailOtp, smsOtp } = req.body;
+        const { clinicName, clinicCode, address, contactPhone, adminName, email, password, emailOtp, smsOtp, feeConsult, feeFollowupConsult } = req.body;
 
         // Validation: Unique clinic code check
         const existingClinic = await Clinic.findOne({ clinicCode: clinicCode.toUpperCase() });
@@ -120,12 +120,17 @@ exports.registerClinic = async (req, res) => {
         const trialExpiry = new Date();
         trialExpiry.setDate(trialExpiry.getDate() + trialDays);
 
+        const parsedFeeConsult = feeConsult !== undefined && feeConsult !== '' && Number(feeConsult) >= 0 ? Number(feeConsult) : 500;
+        const parsedFeeFollowup = feeFollowupConsult !== undefined && feeFollowupConsult !== '' && Number(feeFollowupConsult) >= 0 ? Number(feeFollowupConsult) : 300;
+
         const newClinic = await Clinic.create({
             name: clinicName,
             clinicCode: clinicCode.toUpperCase(),
             address,
             contactPhone: cleanPhone,
             email: email.toLowerCase(),
+            feeConsult: parsedFeeConsult,
+            feeFollowupConsult: parsedFeeFollowup,
             subscriptionPlan: 'clinic-only',
             subscriptionExpiresAt: trialExpiry,
             approvalStatus: 'pending',

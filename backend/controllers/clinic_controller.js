@@ -271,7 +271,7 @@ exports.updateInventory = async (req, res) => {
 exports.getAllClinics = async (req, res) => {
     try {
         console.log('📋 Fetching all active clinics...');
-        
+
         // Return 503 if the database is not connected yet
         const mongoose = require('mongoose');
         if (mongoose.connection.readyState !== 1) {
@@ -282,9 +282,9 @@ exports.getAllClinics = async (req, res) => {
         }
 
         const User = require('../models/User');
-        
-        const clinics = await Clinic.find({ isActive: true }).select('_id name address contactPhone clinicCode openingTime closingTime breakStartTime breakEndTime slotDurationMinutes workingDays rating slug bio specialties');
-        
+
+        const clinics = await Clinic.find({ isActive: true }).select('_id name address contactPhone clinicCode openingTime closingTime breakStartTime breakEndTime slotDurationMinutes workingDays rating slug bio specialties feeConsult feeFollowupConsult');
+
         // For each clinic, fetch the count of active doctors
         const clinicsWithDoctorCount = await Promise.all(
             clinics.map(async (clinic) => {
@@ -299,9 +299,9 @@ exports.getAllClinics = async (req, res) => {
                 };
             })
         );
-        
+
         console.log(`✅ Found ${clinicsWithDoctorCount.length} clinics with doctor counts`);
-        
+
         res.status(200).json({
             success: true,
             data: clinicsWithDoctorCount,
@@ -337,14 +337,14 @@ exports.getClinicDoctors = async (req, res) => {
         // 🗓️ Check which doctors are on leave TODAY so the booking UI can show a warning
         const now = new Date();
         const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
-        const todayEnd   = new Date(now); todayEnd.setHours(23, 59, 59, 999);
+        const todayEnd = new Date(now); todayEnd.setHours(23, 59, 59, 999);
 
         const todayLeaves = await Leave.find({
             clinicId,
             type: 'doctor_leave',
             doctorId: { $in: doctors.map(d => d._id) },
             startDate: { $lte: todayEnd },
-            endDate:   { $gte: todayStart }
+            endDate: { $gte: todayStart }
         }).select('doctorId title');
 
         // Build a fast lookup map: doctorId -> leave
@@ -406,7 +406,7 @@ exports.getBookedSlots = async (req, res) => {
                     apt.status === 'Scheduled'
                 ) {
                     const apptDate = new Date(apt.appointmentDate);
-                    
+
                     // If date range provided, filter by it
                     if (startDate && endDate) {
                         const start = new Date(startDate);
@@ -482,7 +482,7 @@ exports.getBookedSlots = async (req, res) => {
 exports.getAllClinicsQueues = async (req, res) => {
     try {
         console.log('📋 Fetching live queues for all active landing page clinics...');
-        
+
         // Return 503 if the database is not connected yet
         const mongoose = require('mongoose');
         if (mongoose.connection.readyState !== 1) {
@@ -493,16 +493,16 @@ exports.getAllClinicsQueues = async (req, res) => {
         }
 
         const Queue = require('../models/Queue');
-        
+
         // Fetch clinics that are active and marked to show on the landing page (or not explicitly hidden)
         const clinics = await Clinic.find({ isActive: true, showOnNetwork: { $ne: false } })
             .select('_id name clinicCode avgWaitFactor');
-            
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        
+
         const clinicsWithQueues = await Promise.all(
             clinics.map(async (clinic) => {
                 // Find active queue entries for today
@@ -515,15 +515,15 @@ exports.getAllClinicsQueues = async (req, res) => {
                         { visitType: 'Appointment', appointmentDate: { $gte: today, $lt: tomorrow } }
                     ]
                 }).sort({ isEmergency: -1, createdAt: 1 });
-                
+
                 // Determine active token
                 const activeTokenEntry = queueEntries.find(entry => entry.status === 'In-Consultation') || queueEntries[0];
                 const activeToken = activeTokenEntry ? activeTokenEntry.tokenNumber : '#00';
-                
+
                 // Map top 3 patients
                 const patients = [];
                 let waitingIndex = 0;
-                
+
                 queueEntries.forEach((entry) => {
                     if (entry.status === 'In-Consultation') {
                         patients.push({
@@ -549,11 +549,11 @@ exports.getAllClinicsQueues = async (req, res) => {
                         waitingIndex++;
                     }
                 });
-                
+
                 // Calculate average queue efficiency (hash-based to keep it stable per clinic)
                 const hash = clinic.name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
                 const efficiency = 95 + (hash % 5);
-                
+
                 return {
                     id: clinic._id,
                     name: clinic.name,
@@ -565,9 +565,9 @@ exports.getAllClinicsQueues = async (req, res) => {
                 };
             })
         );
-        
+
         console.log(`✅ Loaded live queues for ${clinicsWithQueues.length} clinics`);
-        
+
         res.status(200).json({
             success: true,
             data: clinicsWithQueues
@@ -587,7 +587,7 @@ exports.getPublicClinicDetails = async (req, res) => {
     try {
         const { clinicId } = req.params;
         const clinic = await Clinic.findById(clinicId).select(
-            '_id name address contactPhone clinicCode openingTime closingTime slotDurationMinutes workingDays isPremium subscriptionPlan subscriptionExpiresAt'
+            '_id name address contactPhone clinicCode openingTime closingTime slotDurationMinutes workingDays isPremium subscriptionPlan subscriptionExpiresAt feeConsult feeFollowupConsult'
         );
         if (!clinic) {
             return res.status(404).json({
@@ -1172,4 +1172,4 @@ exports.updateClinicSeo = async (req, res) => {
         console.error('❌ Error updating clinic SEO:', error);
         res.status(500).json({ success: false, message: error.message });
     }
-};
+};
