@@ -1680,7 +1680,7 @@ exports.approvePatient = async (req, res) => {
                         title: isAppt ? 'New appointment request' : 'New patient request',
                         patientName: item.patientName ? `${item.patientName}${item.tokenNumber ? ` (#${item.tokenNumber})` : ''}` : 'New Patient',
                         time: item.appointmentDate 
-                            ? new Date(item.appointmentDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+                            ? new Date(item.appointmentDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) 
                             : 'Pending Approval',
                         color: 'blue'
                     });

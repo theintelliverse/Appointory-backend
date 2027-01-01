@@ -63,7 +63,7 @@ async function sendWhatsAppMessage({ to, template, variables = [], body, isPromo
                 messageText = `Namaste ${variables[0] || 'Patient'}, reminder: ${variables[1] || 'you'} have an appointment with Dr. ${variables[2] || 'Doctor'} tomorrow at ${variables[3] || 'Time'} at ${variables[4] || 'Clinic'}. Address: ${variables[5] || ''} - Appointory`;
                 break;
             case 'reminder_2h':
-                messageText = `Namaste ${variables[0] || 'Patient'}, your appointment for ${variables[1] || 'you'} with Dr. ${variables[2] || 'Doctor'} is in 2 hours (${variables[3] || 'Time'}). Token: ${variables[4] || 'N/A'}. Location: ${variables[5] || ''} - Appointory`;
+                messageText = `Namaste ${variables[0] || 'Patient'}, your appointment for ${variables[1] || 'you'} with Dr. ${variables[2] || 'Doctor'} is in 30 minutes (${variables[3] || 'Time'}). Token: ${variables[4] || 'N/A'}. Location: ${variables[5] || ''} - Appointory`;
                 break;
             case 'post_visit':
                 messageText = `Namaste ${variables[0] || 'Patient'}, thank you for visiting ${variables[1] || 'Clinic'}. Your digital prescription is stored securely in HealthLocker: https://appointory.in/patient/locker. How was your visit? Rate: ${variables[2] || 'https://appointory.in'} - Appointory`;

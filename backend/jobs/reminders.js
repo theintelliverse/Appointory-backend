@@ -216,12 +216,12 @@ async function process24hReminders() {
 }
 
 /**
- * 2-Hour Reminder Processor (Window: 1.5h to 2.5h in future)
+ * 30-Minute Reminder Processor (Window: 15m to 45m in future)
  */
 async function process2hReminders() {
     const now = Date.now();
-    const windowStart = new Date(now + Math.round(1.5 * 3600 * 1000));
-    const windowEnd = new Date(now + Math.round(2.5 * 3600 * 1000));
+    const windowStart = new Date(now + 15 * 60 * 1000);
+    const windowEnd = new Date(now + 45 * 60 * 1000);
     const tenMinutesAgo = new Date(now - 10 * 60 * 1000);
 
     if (IS_DRY_RUN) {
@@ -233,7 +233,7 @@ async function process2hReminders() {
             appointmentDate: { $gte: windowStart, $lte: windowEnd }
         }).populate('doctorId clinicId');
 
-        console.log(`[DRY-RUN 2h] Found ${candidates.length} candidates in IST window.`);
+        console.log(`[DRY-RUN 30m] Found ${candidates.length} candidates in IST window.`);
         return;
     }
 
@@ -316,9 +316,9 @@ async function process2hReminders() {
 
             // 2. Standard SMS Dispatch (multi-channel delivery)
             const tokenStr = appt.tokenNumber ? `Token: ${appt.tokenNumber}` : `Please collect token upon arrival`;
-            const smsMsg = `Namaste ${account?.name || appt.patientName}, your appointment for ${appt.patientName} with Dr. ${appt.doctorId?.name || 'Doctor'} is in 2 hours (${time}) at ${appt.clinicId?.name || 'Clinic'}. ${tokenStr}. - Appointory`;
+            const smsMsg = `Namaste ${account?.name || appt.patientName}, your appointment for ${appt.patientName} with Dr. ${appt.doctorId?.name || 'Doctor'} is in 30 minutes (${time}) at ${appt.clinicId?.name || 'Clinic'}. ${tokenStr}. - Appointory`;
             await sendSMS(recipientPhone, smsMsg).catch(smsErr => {
-                console.warn(`⚠️ SMS 2h dispatch note for ${appt._id}:`, smsErr.message);
+                console.warn(`⚠️ SMS 30m dispatch note for ${appt._id}:`, smsErr.message);
             });
 
             await Queue.findByIdAndUpdate(appt._id, {
@@ -326,7 +326,7 @@ async function process2hReminders() {
                 reminder2hMessageId: sendResult?.messageId || `sent_${Date.now()}`,
                 claimedAt: null
             });
-            console.log(`✅ 2h alert dispatched for appt ${appt._id} to ${recipientPhone}`);
+            console.log(`✅ 30m alert dispatched for appt ${appt._id} to ${recipientPhone}`);
         } catch (err) {
             console.error(`❌ Failed to send 2h alert for ${appt._id}:`, err.message);
             // Leave claimedAt set so 10-minute backoff applies

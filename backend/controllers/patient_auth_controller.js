@@ -433,13 +433,15 @@ exports.bookAppointment = async (req, res) => {
 
         console.log(`✅ Found clinic: ${clinic.name}, doctor: Dr. ${doctor.name}`);
 
-        // Parse appointmentDate safely (handles both ISO and local datetime strings like "2026-05-21T10:00")
+        // Parse appointmentDate safely (treat timezone-less local datetime strings like "2026-05-21T10:00" as IST +05:30)
+        const trimmedDateStr = String(appointmentDate).trim();
         let parsedAppointmentDate;
-        if (appointmentDate.length <= 16) {
-            // Local datetime without timezone — treat as local time
-            parsedAppointmentDate = new Date(appointmentDate + ':00');
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmedDateStr)) {
+            parsedAppointmentDate = new Date(`${trimmedDateStr}:00+05:30`);
+        } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmedDateStr)) {
+            parsedAppointmentDate = new Date(`${trimmedDateStr}+05:30`);
         } else {
-            parsedAppointmentDate = new Date(appointmentDate);
+            parsedAppointmentDate = new Date(trimmedDateStr);
         }
         if (isNaN(parsedAppointmentDate.getTime())) {
             return res.status(400).json({ success: false, message: "Invalid appointment date format." });
